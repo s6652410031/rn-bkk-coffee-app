@@ -1,98 +1,264 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { CoffeeCard } from "@/components/coffee-card";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { useCart } from "@/contexts/cart-context";
+import { useProducts } from "@/hooks/use-products";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const router = useRouter();
+  const { products, categories, loading, error, refresh } = useProducts();
+  const { openCart } = useCart();
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
+  const featuredProducts = products.slice(0, 4);
+
+  if (loading && products.length === 0) {
+    return (
+      <ThemedView style={styles.centerContainer}>
+        <ActivityIndicator size="large" color="#6F4E37" />
+        <ThemedText style={{ marginTop: 16 }}>
+          Loading coffee menu...
         </ThemedText>
       </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.container}>
+      {/* Header Banner */}
+      <ThemedView style={styles.header}>
+        <Image
+          source="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800"
+          style={styles.bannerImage}
+          contentFit="cover"
+        />
+        <ThemedView style={styles.headerOverlay}>
+          <ThemedText type="title" style={styles.headerTitle}>
+            Bangkok Coffee
+          </ThemedText>
+          <ThemedText style={styles.headerSubtitle}>
+            Premium coffee from around the world
+          </ThemedText>
+        </ThemedView>
       </ThemedView>
-    </ParallaxScrollView>
+
+      {/* Categories Section */}
+      <ThemedView style={styles.section}>
+        <ThemedText type="subtitle" style={styles.sectionTitle}>
+          Categories
+        </ThemedText>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.categoriesContainer}
+        >
+          {categories.map((category) => (
+            <TouchableOpacity
+              key={category.id}
+              style={styles.categoryCard}
+              onPress={() =>
+                router.push({
+                  pathname: "/menu",
+                  params: { categoryId: category.id },
+                })
+              }
+            >
+              {category.image_url && (
+                <Image
+                  source={{ uri: category.image_url }}
+                  style={styles.categoryImage}
+                  contentFit="cover"
+                />
+              )}
+              <ThemedView style={styles.categoryOverlay}>
+                <ThemedText style={styles.categoryName}>
+                  {category.name}
+                </ThemedText>
+              </ThemedView>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </ThemedView>
+
+      {/* Featured Products */}
+      <ThemedView style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            Featured coffees
+          </ThemedText>
+          <TouchableOpacity onPress={() => router.push("/menu")}>
+            <ThemedText style={styles.seeAllText}>See All</ThemedText>
+          </TouchableOpacity>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.featuredContainer}
+        >
+          {featuredProducts.map((product) => (
+            <CoffeeCard
+              key={product.id}
+              product={product}
+              onPress={() =>
+                router.push({
+                  pathname: "/product/[id]",
+                  params: { id: product.id },
+                })
+              }
+            />
+          ))}
+        </ScrollView>
+      </ThemedView>
+
+      {/* Quick Actions */}
+      <ThemedView style={styles.section}>
+        <ThemedText type="subtitle" style={styles.sectionTitle}>
+          Quick Actions
+        </ThemedText>
+        <View style={styles.quickActionsContainer}>
+          <TouchableOpacity
+            style={styles.quickActionCard}
+            onPress={() => router.push("/menu")}
+          >
+            <Image
+              source="https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=200"
+              style={styles.quickActionImage}
+              contentFit="cover"
+            />
+            <ThemedText style={styles.quickActionText}>Browse Menu</ThemedText>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.quickActionCard} onPress={openCart}>
+            <Image
+              source="https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=200"
+              style={styles.quickActionImage}
+              contentFit="cover"
+            />
+            <ThemedText style={styles.quickActionText}>View Cart</ThemedText>
+          </TouchableOpacity>
+        </View>
+      </ThemedView>
+
+      {/* Bottom spacing */}
+      <View style={{ height: 100 }} />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  centerContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
+  header: {
+    height: 250,
+    position: "relative",
+  },
+  bannerImage: {
+    width: "100%",
+    height: "100%",
+  },
+  headerOverlay: {
+    position: "absolute",
     bottom: 0,
     left: 0,
-    position: 'absolute',
+    right: 0,
+    padding: 20,
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  headerTitle: {
+    color: "#fff",
+    fontSize: 32,
+  },
+  headerSubtitle: {
+    color: "#fff",
+    fontSize: 16,
+    opacity: 0.9,
+  },
+  section: {
+    padding: 16,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 22,
+    marginBottom: 12,
+  },
+  seeAllText: {
+    color: "#6F4E37",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  categoriesContainer: {
+    gap: 12,
+  },
+  categoryCard: {
+    width: 150,
+    height: 100,
+    borderRadius: 12,
+    overflow: "hidden",
+    marginRight: 12,
+  },
+  categoryImage: {
+    width: "100%",
+    height: "100%",
+  },
+  categoryOverlay: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 8,
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  categoryName: {
+    color: "#fff",
+    fontWeight: "600",
+    fontSize: 14,
+  },
+  featuredContainer: {
+    gap: 16,
+  },
+  quickActionsContainer: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  quickActionCard: {
+    flex: 1,
+    height: 120,
+    borderRadius: 12,
+    overflow: "hidden",
+    position: "relative",
+  },
+  quickActionImage: {
+    width: "100%",
+    height: "100%",
+  },
+  quickActionText: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 12,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    color: "#fff",
+    fontWeight: "600",
+    textAlign: "center",
   },
 });

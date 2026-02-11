@@ -1,0 +1,11 @@
+import { createClient } from "@supabase/supabase-js";
+
+const supabaseUrl =
+  process.env.EXPO_PUBLIC_SUPABASE_URL || "https://your-project.supabase.co";
+const supabaseAnonKey =
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "your-anon-key";
+
+// Using a more flexible client configuration to avoid type issues
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+export default supabase;
